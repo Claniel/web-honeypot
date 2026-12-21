@@ -105,6 +105,7 @@ Bots replay leaked credentials, and now and then a real person opens a trap, so 
 - **Passwords are never stored.** Only their length and whether they are a common default such as `admin` or `123456`.
 - **Usernames are shown only when they are a common default** (admin, root, test, user and similar). Anything else is stored as `[hidden, N chars]`.
 - **Redaction before saving.** Emails, phone numbers, card numbers (Luhn checked), API keys and tokens (AWS, GitHub, Stripe, Slack, Google, JWTs, private keys), long random secrets and IP addresses inside requests are replaced with markers. `Cookie` and `Authorization` headers keep only their length. Headers that carry the client address are dropped.
+- **The trap's own hostname is hidden.** Scanners often ask for backups named after the site (`/your-host.zip`). Stored paths, queries and forms show `[host]` and `[domain]` instead, so the public dashboard never advertises the trap and real people do not wander into it.
 - **Bodies are cut** to 4 KB, raw events are deleted after 30 days, totals are kept.
 - **The trap never executes anything** and never reflects input: every response is static. It makes no outbound requests.
 

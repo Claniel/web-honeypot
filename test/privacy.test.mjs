@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import rules from "../rules/rules.json" with { type: "json" };
-import { redactText, redactUserAgent, sanitizeHeaders } from "../src/redact.js";
+import { hideHost, redactText, redactUserAgent, sanitizeHeaders } from "../src/redact.js";
 import { makeFormMatchers, summarizeForm, sanitizeQuery, parseBody } from "../src/forms.js";
 import { ipPrefix, hashIp, compileRanges, inRanges, parseIPv6, monthKey } from "../src/privacy.js";
 
@@ -149,4 +149,18 @@ test("browser versions in user agents are kept, real addresses are not", () => {
   assert.equal(redactUserAgent(null), "");
   const h = sanitizeHeaders([["user-agent", chrome]]);
   assert.equal(h["user-agent"], chrome);
+});
+
+test("the trap's own hostname is hidden from stored paths", () => {
+  const host = "q7trap42.example.org";
+  assert.equal(hideHost("/q7trap42.example.org.zip", host), "/[host].zip");
+  assert.equal(hideHost("/backup/q7trap42.tar.gz", host), "/backup/[host].tar.gz");
+  assert.equal(hideHost("/example.org.sql", host), "/[domain].sql");
+  assert.equal(hideHost("/example_db.sql", host), "/[domain]_db.sql");
+  assert.equal(hideHost("url=https://Q7TRAP42.example.org/x", host), "url=https://[host]/x");
+  assert.equal(hideHost("/examples/q7trap420/", host), "/examples/q7trap420/", "only whole names are replaced");
+  assert.equal(hideHost("/blog/hello-world/", "blog.example.org"), "/blog/hello-world/", "folders keep their names");
+  assert.equal(hideHost("/blog.zip", "blog.example.org"), "/[host].zip");
+  assert.equal(hideHost("/wp-login.php", "ab.io"), "/wp-login.php");
+  assert.equal(hideHost(null, host), "");
 });

@@ -113,3 +113,24 @@ export function sanitizeHeaders(headers, maxTotal = 2048) {
   }
   return out;
 }
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Replaces the trap's own hostname (and names derived from it, such as the
+// backup file /example.zip that scanners try) with [host] or [domain], so the
+// public dashboard never advertises the trap and real people do not visit it.
+export function hideHost(text, hostname) {
+  if (text === null || text === undefined) return "";
+  let out = String(text);
+  if (!hostname) return out;
+  const host = String(hostname).toLowerCase().replace(/\.$/, "");
+  const labels = host.split(".").filter(Boolean);
+  out = out.replace(new RegExp(escapeRe(host), "gi"), "[host]");
+  const base = labels.length >= 2 ? labels[labels.length - 2] : "";
+  if (labels.length > 2 && base.length >= 4) out = out.replace(new RegExp(escapeRe(labels.slice(-2).join(".")), "gi"), "[domain]");
+  const words = [];
+  if (labels.length > 2 && labels[0].length >= 4) words.push([labels[0], "[host]"]);
+  if (base.length >= 4) words.push([base, "[domain]"]);
+  for (const [word, rep] of words) out = out.replace(new RegExp(`(^|[/=._-])${escapeRe(word)}(?=[._-])`, "gi"), `$1${rep}`);
+  return out;
+}

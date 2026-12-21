@@ -6,7 +6,7 @@ import { loadConfig } from "./config.js";
 import { compileRules, classify } from "./classify.js";
 import { makeFormMatchers, summarizeForm, sanitizeQuery } from "./forms.js";
 import { hashIp, ipPrefix } from "./privacy.js";
-import { redactText, redactUserAgent, sanitizeHeaders, truncate } from "./redact.js";
+import { hideHost, redactText, redactUserAgent, sanitizeHeaders, truncate } from "./redact.js";
 import { fakeResponse } from "./responses.js";
 import { ensureSchema, getLaunch, getSalt, localGate, countDropped, flushDropped, recordEvent, maintenance } from "./store.js";
 import { computeStats, liveEvents } from "./stats.js";
@@ -70,11 +70,12 @@ async function trap(request, url, env, ctx, client, cfg, now) {
       await flushDropped(env.DB, now);
       return;
     }
+    if (form && form.body) form.body = hideHost(form.body, url.hostname);
     const ev = {
       ts: now,
       method: truncate(method, 12),
-      path: truncate(redactText(url.pathname), 512),
-      query: truncate(sanitizeQuery(query, formMatchers), 1024),
+      path: truncate(hideHost(redactText(url.pathname), url.hostname), 512),
+      query: truncate(hideHost(sanitizeQuery(query, formMatchers), url.hostname), 1024),
       ua: truncate(redactUserAgent(ua), 400),
       headers: sanitizeHeaders(headers),
       bot,
