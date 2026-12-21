@@ -150,6 +150,9 @@ No. It watches and classifies. You can use what it learns (paths, user agents, n
 **Why does Googlebot show up as "claims"?**
 Because the request did not come from Google's published crawler ranges. Fake Googlebots are common, the real one is verified.
 
+**Why do I see fewer bots than I expected?**
+Cloudflare runs the zone's own security features before the Worker. Browser Integrity Check, the zone Security Level, Bot Fight Mode and "Block AI bots" can challenge or block some scanners before the trap sees them, and "Always Use HTTPS" answers plain HTTP requests with a redirect that many scanners never follow. To see everything, add a Configuration Rule for the trap hostname that turns Browser Integrity Check off and sets the Security Level to "Essentially off", or use a zone without these features.
+
 **How do I exclude my own visits?**
 Visits to the dashboard are never recorded. For tests against the trap itself, set `IGNORE_TOKEN` and send the `X-Trap-Ignore` header.
 
