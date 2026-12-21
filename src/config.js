@@ -24,7 +24,7 @@ const DEFAULTS = {
   // Bytes of request body that are read and kept (after redaction).
   MAX_BODY_BYTES: "4096",
   // Seconds the public stats are cached.
-  STATS_CACHE_SECONDS: "60",
+  STATS_CACHE_SECONDS: "120",
   // Show the /24 or /48 network prefix on the public dashboard. Off by default.
   PUBLIC_PREFIXES: "false",
   // Title of the dashboard.
