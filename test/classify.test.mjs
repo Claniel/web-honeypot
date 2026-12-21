@@ -86,6 +86,12 @@ test("common probes are tagged", () => {
     ["/backup.zip", "config_leak"],
     ["/.env.production", "env_file"],
     ["/api/.env", "env_file"],
+    ["/zzcanary-5da26a63.env", "env_file"],
+    ["/terraform.tfstate", "config_leak"],
+    ["/server.key", "config_leak"],
+    ["/secrets.json", "config_leak"],
+    ["/config.xml", "config_leak"],
+    ["/config.php", "config_leak"],
   ];
   for (const [path, tag] of cases) {
     const r = run({ path, ua: "Mozilla/5.0" });

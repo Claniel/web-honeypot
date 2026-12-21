@@ -48,6 +48,18 @@ function luhn(digits) {
   return sum % 10 === 0;
 }
 
+// User agents carry version numbers such as Chrome/131.0.0.0 that look like IPv4
+// addresses. Keep "Name/1.2.3.4" product tokens, redact everything else as usual.
+export function redactUserAgent(input) {
+  if (input === null || input === undefined) return "";
+  const kept = [];
+  const masked = String(input).replace(/([A-Za-z]\/)((?:\d{1,3}\.){3}\d{1,3})(?![\d.])/g, (m, name, version) => {
+    kept.push(version);
+    return `${name}\u0000${kept.length - 1}\u0000`;
+  });
+  return redactText(masked).replace(/\u0000(\d+)\u0000/g, (m, i) => kept[Number(i)] ?? "");
+}
+
 export function redactText(input) {
   if (input === null || input === undefined) return "";
   let s = String(input);
@@ -90,7 +102,7 @@ export function sanitizeHeaders(headers, maxTotal = 2048) {
       const scheme = /^\s*(basic|bearer|digest|token)\b/i.exec(rawValue);
       value = `[redacted ${rawValue.length} chars${scheme ? ", " + scheme[1].toLowerCase() : ""}]`;
     } else {
-      value = truncate(redactText(rawValue), 300);
+      value = truncate(name === "user-agent" ? redactUserAgent(rawValue) : redactText(rawValue), 300);
     }
     total += name.length + value.length;
     if (total > maxTotal) {

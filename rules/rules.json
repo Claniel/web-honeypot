@@ -140,13 +140,13 @@
     { "name": "Generic bot", "category": "http_client", "pattern": "bot\\b|crawler|spider|scraper" }
   ],
   "probes": [
-    { "tag": "env_file", "label": "Secrets file (.env)", "pattern": "(^|/)\\.env(\\.[a-z0-9_.-]+)?$|(^|/)env\\.(js|json)$|(^|/)\\.envrc$" },
+    { "tag": "env_file", "label": "Secrets file (.env)", "pattern": "(^|/)\\.env(\\.[a-z0-9_.-]+)?$|(^|/)[a-z0-9_.-]+\\.env$|(^|/)env\\.(js|json)$|(^|/)\\.envrc$" },
     { "tag": "git_exposure", "label": "Exposed git repository", "pattern": "(^|/)\\.git(/|$)|(^|/)\\.gitignore$|(^|/)\\.svn(/|$)|(^|/)\\.hg(/|$)" },
     { "tag": "wordpress", "label": "WordPress probe", "pattern": "wp-login\\.php|/wp-admin|xmlrpc\\.php|/wp-content/|/wp-includes/|wp-config|/wp-json/wp/v2/users|wlwmanifest\\.xml" },
     { "tag": "phpmyadmin", "label": "phpMyAdmin probe", "pattern": "phpmyadmin|/pma(/|$)|/myadmin|/mysqladmin|/dbadmin|/sqladmin|/adminer" },
     { "tag": "cloud_credentials", "label": "Cloud credentials", "pattern": "\\.aws/credentials|\\.aws/config|\\.s3cfg|\\.boto|gcloud|\\.azure|credentials\\.json|service-account.*\\.json|\\.npmrc|\\.pypirc|\\.netrc|\\.docker/config\\.json" },
     { "tag": "ssh_keys", "label": "SSH keys", "pattern": "\\.ssh/|id_rsa|id_ed25519|id_dsa|authorized_keys" },
-    { "tag": "config_leak", "label": "Config or backup leak", "pattern": "config\\.(json|ya?ml|php\\.bak|inc|old|bak)$|settings\\.py|web\\.config|appsettings\\.json|application\\.(properties|ya?ml)|docker-compose\\.ya?ml|dockerfile$|\\.vscode/|sftp-config\\.json|\\.idea/|\\.DS_Store|composer\\.(json|lock)|package\\.json$|\\.(sql|bak|old|swp|zip|tar|tar\\.gz|tgz|rar|7z)$|/backup|/dump" },
+    { "tag": "config_leak", "label": "Config or backup leak", "pattern": "config\\.(json|ya?ml|xml|php|php\\.bak|inc|old|bak)$|terraform\\.tfstate|(^|/)secrets?\\.(json|ya?ml|txt|env)$|\\.(pem|key|p12|pfx|jks|keystore)$|settings\\.py|web\\.config|appsettings\\.json|application\\.(properties|ya?ml)|docker-compose\\.ya?ml|dockerfile$|\\.vscode/|sftp-config\\.json|\\.idea/|\\.DS_Store|composer\\.(json|lock)|package\\.json$|\\.(sql|bak|old|swp|zip|tar|tar\\.gz|tgz|rar|7z)$|/backup|/dump" },
     { "tag": "php_info", "label": "phpinfo page", "pattern": "phpinfo|/info\\.php|/test\\.php|/i\\.php$" },
     { "tag": "webshell", "label": "Web shell lookup", "pattern": "(shell|wso|alfa|c99|r57|cmd|up|upload|bypass|marijuana|mini|xleet|leaf|tiny|gel4y|fox|about|wp-fclass|chosen|ioxi|class-t\\.api)\\.php$|/cgi-bin/.*\\.(sh|pl)$" },
     { "tag": "admin_panel", "label": "Admin panel", "pattern": "^/(admin|administrator|login|user/login|panel|cpanel|manager|backend|dashboard|admin\\.php|login\\.php|signin|auth/login)(/|$)" },

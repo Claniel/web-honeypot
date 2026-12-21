@@ -6,7 +6,7 @@ import { loadConfig } from "./config.js";
 import { compileRules, classify } from "./classify.js";
 import { makeFormMatchers, summarizeForm, sanitizeQuery } from "./forms.js";
 import { hashIp, ipPrefix } from "./privacy.js";
-import { redactText, sanitizeHeaders, truncate } from "./redact.js";
+import { redactText, redactUserAgent, sanitizeHeaders, truncate } from "./redact.js";
 import { fakeResponse } from "./responses.js";
 import { ensureSchema, getLaunch, getSalt, localGate, countDropped, flushDropped, recordEvent, maintenance } from "./store.js";
 import { computeStats, liveEvents } from "./stats.js";
@@ -75,7 +75,7 @@ async function trap(request, url, env, ctx, client, cfg, now) {
       method: truncate(method, 12),
       path: truncate(redactText(url.pathname), 512),
       query: truncate(sanitizeQuery(query, formMatchers), 1024),
-      ua: truncate(redactText(ua), 400),
+      ua: truncate(redactUserAgent(ua), 400),
       headers: sanitizeHeaders(headers),
       bot,
       prefix: ipPrefix(client.ip || ""),
