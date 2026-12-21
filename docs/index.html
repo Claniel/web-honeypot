@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>web-honeypot: web honeypot and bot trap for Cloudflare Workers</title>
+<meta name="description" content="Open source web honeypot on Cloudflare Workers and D1. See which bots find your new website, how fast they arrive, and what they try: .env, wp-login.php, .git, Log4Shell, SQL injection.">
+<link rel="canonical" href="https://claniel.github.io/web-honeypot/">
+<meta name="robots" content="index, follow">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="web-honeypot">
+<meta property="og:title" content="web-honeypot: which bots find your new website, and what they try">
+<meta property="og:description" content="A web honeypot and bot trap on Cloudflare Workers with a live dashboard. Crawlers, AI bots, scanners, exploit attempts and fake form submissions, counted and classified.">
+<meta property="og:url" content="https://claniel.github.io/web-honeypot/">
+<meta property="og:image" content="https://claniel.github.io/web-honeypot/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="web-honeypot: which bots find your new website, and what they try">
+<meta name="twitter:description" content="A web honeypot and bot trap on Cloudflare Workers with a live dashboard.">
+<meta name="twitter:image" content="https://claniel.github.io/web-honeypot/social-preview.png">
+<link rel="icon" href="demo/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "web-honeypot",
+  "description": "Web honeypot and bot trap for Cloudflare Workers and D1. Records which bots find a new website, how fast they arrive and what they try, with a live dashboard.",
+  "codeRepository": "https://github.com/Claniel/web-honeypot",
+  "url": "https://claniel.github.io/web-honeypot/",
+  "license": "https://opensource.org/licenses/MIT",
+  "programmingLanguage": "JavaScript",
+  "runtimePlatform": ["Cloudflare Workers", "Node.js", "Docker"],
+  "keywords": "web honeypot, bot trap, bot detection, bot traffic, scanner detection, cloudflare workers, d1",
+  "author": { "@type": "Person", "name": "Claniel", "url": "https://github.com/Claniel" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "How fast do bots find a new website?", "acceptedAnswer": { "@type": "Answer", "text": "Usually within minutes. Scanners watch Certificate Transparency logs, so a new HTTPS hostname is visible the moment its certificate is issued, even if nothing links to it. The live dashboard shows the exact delay for this trap." } },
+    { "@type": "Question", "name": "Is it safe to run a honeypot?", "acceptedAnswer": { "@type": "Answer", "text": "This one only returns static fake pages and never executes anything it receives. On Cloudflare Workers the bot traffic never reaches your own server." } },
+    { "@type": "Question", "name": "Does it store IP addresses or passwords?", "acceptedAnswer": { "@type": "Answer", "text": "No. Bots are counted with a salted hash that changes every month, plus the network prefix, country and network name. Passwords are reduced to their length." } },
+    { "@type": "Question", "name": "Does it cost anything?", "acceptedAnswer": { "@type": "Answer", "text": "It fits in the Cloudflare Workers and D1 free tiers for a typical new site. Per bot and daily limits keep the database small." } }
+  ]
+}
+</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><img src="demo/favicon.svg" alt="" width="28" height="28"> web-honeypot</a>
+  <nav><a href="#deploy">Deploy</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a><a href="https://github.com/Claniel/web-honeypot">GitHub</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>A web honeypot that shows what bots do to a brand new website</h1>
+    <p class="lede">Put a fresh hostname online and the bots arrive within minutes. web-honeypot records every one of them on Cloudflare Workers: when they came, what they asked for, which exploits they tried and what they typed into fake login forms. Then it shows it all on a live dashboard.</p>
+    <p class="cta">
+      <!--LIVE--><a class="button" href="demo/">Open the demo dashboard</a>
+      <a class="button ghost" href="https://github.com/Claniel/web-honeypot">Get the code</a>
+    </p>
+    <a class="shot" href="demo/"><img src="dashboard.png" alt="The web-honeypot dashboard: requests per hour since launch, stacked by kind of visitor, with the first bot marked after a few minutes." width="1280" height="900"></a>
+  </section>
+
+  <section class="cols">
+    <div>
+      <h2>What it records</h2>
+      <ul>
+        <li>How many bots came, and how long after launch the first one arrived.</li>
+        <li>The median and average wait before each new bot shows up.</li>
+        <li>Requests per hour, by kind of visitor.</li>
+        <li>Every request: method, path, query, headers and user agent, redacted.</li>
+        <li>Probes for <code>/.env</code>, <code>/wp-login.php</code>, <code>/.git/config</code>, phpMyAdmin, cloud keys and admin panels.</li>
+        <li>Exploit payloads: Log4Shell, path traversal, SQL injection, XSS, command injection, Shellshock and more.</li>
+        <li>What goes into the fake login, contact and comment forms, without the passwords.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>How it sorts them</h2>
+      <p>Every request gets one kind, from rules you can read and extend in <code>rules/rules.json</code>:</p>
+      <p class="kinds">search crawler, AI crawler, SEO bot, uptime monitor, link preview, feed reader, internet scanner, vulnerability scanner, exploit attempt, credential stuffer, spam bot, script or HTTP library, unknown.</p>
+      <p>Googlebot, Bingbot, Applebot, DuckDuckBot, GPTBot, OAI-SearchBot, ChatGPT-User and PerplexityBot are checked against the IP ranges their operators publish. Everyone else only "claims to be".</p>
+    </div>
+  </section>
+
+  <section id="deploy">
+    <h2>Deploy your own trap</h2>
+    <p>On Cloudflare (free plan is enough), from a clone of the repository:</p>
+<pre><code>npm install
+npx wrangler deploy</code></pre>
+    <p>Wrangler creates the D1 database on the first deploy. Add a fresh hostname as a Custom Domain of the Worker, set <code>LAUNCH_TIME</code>, and open <code>/_dashboard/</code>. Or use the button:</p>
+    <p><a href="https://deploy.workers.cloudflare.com/?url=https://github.com/Claniel/web-honeypot"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare" height="32"></a></p>
+    <p>Prefer your own VPS? There is a small Docker version with SQLite:</p>
+<pre><code>docker compose up -d</code></pre>
+    <p>Run it on a spare machine, not on a server you care about: scanners remember addresses.</p>
+  </section>
+
+  <section id="privacy">
+    <h2>Privacy</h2>
+    <p>Bots replay leaked credentials and sometimes real people stumble onto a trap, so the defaults are strict:</p>
+    <ul>
+      <li>No IP address is stored. A salted hash (new salt every month) counts unique bots, next to the /24 or /48 prefix, country and network.</li>
+      <li>Passwords are never stored, only their length and whether they are a common default like <code>admin</code> or <code>123456</code>.</li>
+      <li>Usernames are shown only when they are common defaults. Everything else is hidden.</li>
+      <li>Emails, phone numbers, card numbers, API keys, tokens and IP addresses inside requests are removed before saving.</li>
+      <li>Raw events are deleted after 30 days. Only the totals stay.</li>
+    </ul>
+  </section>
+
+  <section id="faq">
+    <h2>FAQ</h2>
+    <h3>How fast do bots find a new website?</h3>
+    <p>Usually within minutes. Scanners watch Certificate Transparency logs, so a new HTTPS hostname is public the moment its certificate is issued, even if nothing links to it.</p>
+    <h3>Is it safe to run a honeypot?</h3>
+    <p>This one only returns static fake pages and never executes anything it receives. On Workers the bot traffic never touches your own server.</p>
+    <h3>Will it hurt my real site's SEO?</h3>
+    <p>Use a separate hostname for the trap. Trap pages send <code>noindex</code>, the dashboard is indexable.</p>
+    <h3>Does it cost anything?</h3>
+    <p>A typical new site fits in the Workers and D1 free tiers. Per bot and daily limits keep the database small.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>MIT licensed. <a href="https://github.com/Claniel/web-honeypot">github.com/Claniel/web-honeypot</a></p>
+</footer>
+</body>
+</html>

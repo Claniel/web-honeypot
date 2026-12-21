@@ -1,0 +1,27 @@
+{
+  "name": "web-honeypot",
+  "version": "1.0.0",
+  "description": "Web honeypot and bot trap for Cloudflare Workers + D1: see which bots find a new website, how fast, and what they try. Live dashboard.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Claniel/web-honeypot.git"
+  },
+  "homepage": "https://claniel.github.io/web-honeypot/",
+  "keywords": ["honeypot", "web-honeypot", "bot-detection", "bot-traffic", "cloudflare-workers", "cloudflare-d1", "scanner-detection", "threat-intelligence"],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test --test-reporter=spec \"test/*.test.mjs\"",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "start": "node selfhost/server.mjs",
+    "demo": "node demo/build-demo.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.56.0"
+  }
+}

@@ -1,0 +1,20 @@
+name: New or wrong classification rule
+description: A bot, scanner or exploit that is missing or sorted into the wrong kind
+labels: [rules]
+body:
+  - type: input
+    id: sample
+    attributes:
+      label: User agent, path or payload
+      description: Remove IP addresses, emails and anything secret first.
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: Which category or tag should it get?
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: A link to the bot's documentation or a writeup about the exploit helps a lot.

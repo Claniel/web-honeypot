@@ -1,0 +1,26 @@
+# Run the trap on a spare VPS, not on a server you care about. See README, "Self-hosting with Docker".
+services:
+  honeypot:
+    build: .
+    ports:
+      - "80:8080"
+    volumes:
+      - honeypot-data:/data
+    environment:
+      # Dashboard at http://<host>/_dashboard/ . Use DASHBOARD_HOSTS for a separate hostname.
+      DASHBOARD_PATH: /_dashboard
+      # Set this to the moment you point DNS at the trap, for example 2026-01-05T10:00:00Z
+      LAUNCH_TIME: ""
+      # "cloudflare" if the trap sits behind Cloudflare, "proxy" behind another reverse proxy.
+      TRUST_PROXY: ""
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+volumes:
+  honeypot-data:

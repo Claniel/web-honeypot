@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test --test-reporter=spec "test/*.test.mjs"
+
+  worker:
+    name: Worker bundle (wrangler dry run)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npx wrangler deploy --dry-run --outdir dist
+      - name: Bundle stays small
+        run: |
+          size=$(stat -c %s dist/worker.js)
+          echo "bundle: $size bytes"
+          test "$size" -lt 1000000
+
+  local-worker:
+    name: Worker end to end (wrangler dev + local D1)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - name: Start wrangler dev
+        run: |
+          npx wrangler dev --port 8787 --ip 127.0.0.1 --var DASHBOARD_PATH:/_dashboard > wrangler.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8787/_dashboard/api/rules > /dev/null && break; sleep 1; done
+      - name: Send bot traffic and read it back
+        run: node e2e/smoke.mjs http://127.0.0.1:8787 /_dashboard
+      - if: failure()
+        run: cat wrangler.log
+
+  docker:
+    name: Docker self-hosted version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t web-honeypot .
+      - run: docker run -d --name trap -p 8080:8080 --read-only --cap-drop ALL web-honeypot
+      - run: for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/_dashboard/api/rules > /dev/null && break; sleep 1; done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node e2e/smoke.mjs http://127.0.0.1:8080 /_dashboard
+      - if: failure()
+        run: docker logs trap
+
+  dashboard:
+    name: Dashboard in Chromium (demo data)
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-audit --no-fund playwright@1.62.1
+      - run: node demo/build-demo.mjs --out demo/out
+      - run: |
+          node e2e/serve.mjs demo/out 4173 &
+          sleep 1
+          node e2e/check-dashboard.mjs http://127.0.0.1:4173/ e2e-light.png
+          node e2e/check-dashboard.mjs http://127.0.0.1:4173/ e2e-dark.png --dark --reduced-motion
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-screenshots
+          path: e2e-*.png

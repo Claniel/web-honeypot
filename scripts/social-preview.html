@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>web-honeypot social preview</title>
+<style>
+@font-face { font-family: "Recursive"; src: url("../public/fonts/recursive-mono.woff2") format("woff2-variations"); font-weight: 300 1000; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1280px; height: 640px; background: #eef2ee; color: #17201c; font-family: "Recursive", sans-serif; font-variation-settings: "MONO" 0, "CASL" 0; overflow: hidden; }
+.wrap { display: grid; grid-template-columns: 560px 1fr; gap: 48px; padding: 0 64px; height: 100%; align-items: center; }
+.brand { display: flex; gap: 14px; align-items: center; font-size: 28px; font-weight: 700; }
+.brand svg { width: 52px; height: 52px; }
+h1 { font-size: 64px; line-height: 1.02; letter-spacing: -0.035em; font-weight: 830; margin: 40px 0 22px; }
+p { font-size: 25px; line-height: 1.4; color: #56625c; }
+.tags { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 34px; }
+.tags span { font-size: 18px; border: 1.5px solid #c6d0c9; border-radius: 999px; padding: 4px 14px; color: #3b4641; }
+.panel { background: #fbfcfa; border: 1px solid #d9e0da; border-radius: 22px; padding: 26px 26px 20px; }
+.cap { display: flex; justify-content: space-between; font-size: 16px; color: #56625c; margin-bottom: 10px; }
+.chart { display: flex; align-items: flex-end; gap: 4px; height: 170px; border-bottom: 1px solid #b9c3bc; position: relative; }
+.chart div { flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; }
+.chart i { display: block; border-radius: 3px; }
+.mark { position: absolute; left: 6px; top: -4px; bottom: 0; border-left: 1.5px dashed #17201c; padding-left: 8px; font-size: 15px; font-weight: 640; }
+.log { margin-top: 18px; display: grid; gap: 9px; font-size: 16px; }
+.log div { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; font-variation-settings: "MONO" 1, "CASL" 0; }
+.log b { font-weight: 700; }
+.log em { font-style: normal; font-variation-settings: "MONO" 0, "CASL" 0; display: inline-flex; align-items: center; gap: 7px; color: #3b4641; font-size: 15px; }
+.log em::before { content: ""; width: 11px; height: 11px; border-radius: 3px; background: var(--c); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="brand"><svg viewBox="0 0 32 32"><path d="M9 6h14v3l3 4v12a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V13l3-4z" fill="#fbfcfa" stroke="#17201c" stroke-width="2.2" stroke-linejoin="round"/><path d="M7 17c3 2 6-1 9 0s6 2 9 0v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z" fill="#f0a92a"/><circle cx="14" cy="13" r="1.6" fill="#17201c"/></svg>web-honeypot</div>
+    <h1>Which bots find your new website?</h1>
+    <p>A web honeypot on Cloudflare Workers. It records when they come, what they ask for and what they try, on a live dashboard.</p>
+    <div class="tags"><span>bot detection</span><span>scanner detection</span><span>Cloudflare Workers + D1</span><span>Docker</span></div>
+  </div>
+  <div class="panel">
+    <div class="cap"><span>Requests per hour since launch</span><span>synthetic example</span></div>
+    <div class="chart" id="chart"><span class="mark">first bot</span></div>
+    <div class="log">
+      <div><b>GET</b><span>/.env</span><em style="--c:#6a4ce2">Vulnerability scanner</em></div>
+      <div><b>POST</b><span>/wp-login.php</span><em style="--c:#f47230">Credential stuffer</em></div>
+      <div><b>GET</b><span>/?q=${jndi:ldap://…}</span><em style="--c:#f47230">Log4Shell</em></div>
+      <div><b>GET</b><span>/.git/config</span><em style="--c:#6a4ce2">Vulnerability scanner</em></div>
+      <div><b>GET</b><span>/robots.txt</span><em style="--c:#257de0">Googlebot, verified</em></div>
+    </div>
+  </div>
+</div>
+<script>
+  // Static illustration, drawn from fixed numbers.
+  const cols = [[0,0,3,0],[0,1,5,1],[0,0,6,2],[1,0,4,1],[0,1,8,3],[0,0,12,4],[1,1,9,2],[0,2,14,5],[2,0,10,3],[0,1,16,6],[1,0,13,2],[0,2,18,7],[2,1,15,4],[0,0,20,5],[3,1,17,6],[1,2,22,8],[0,1,19,4],[2,0,24,9],[1,1,21,5],[0,2,27,7],[2,1,23,6],[1,0,26,10]];
+  const colors = ["#257de0", "#00b894", "#6a4ce2", "#f47230"];
+  const chart = document.getElementById("chart");
+  for (const c of cols) {
+    const d = document.createElement("div");
+    c.forEach((v, i) => { if (!v) return; const e = document.createElement("i"); e.style.height = v * 4.4 + "px"; e.style.background = colors[i]; d.append(e); });
+    chart.append(d);
+  }
+</script>
+</body>
+</html>

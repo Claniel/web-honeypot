@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/Claniel/web-honeypot/discussions
+    about: Ask how to deploy it, share what your trap caught, or suggest a feature.
