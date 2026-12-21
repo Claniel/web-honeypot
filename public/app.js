@@ -235,7 +235,8 @@ function renderTimeline() {
   svg.append(s("line", { class: "base", x1: m.l, x2: W - m.r, y1: m.t + ih, y2: m.t + ih }));
 
   // x axis: a few time labels
-  const ticks = Math.min(6, data.length);
+  // About one label per 110 px, so labels never collide on a phone.
+  const ticks = Math.max(2, Math.min(6, data.length, Math.floor(iw / 110)));
   for (let k = 0; k < ticks; k++) {
     const i = Math.round((k / Math.max(1, ticks - 1)) * (data.length - 1));
     const t = data[i].t;
