@@ -24,7 +24,8 @@ const dbFile = opt("--db", ":memory:");
 
 const LAUNCH = Date.UTC(2026, 0, 5, 10, 0, 0);
 const HOURS = 48;
-const END = LAUNCH + HOURS * 3600000;
+// --hours N cuts the same dataset after N hours, to look at a young trap.
+const END = LAUNCH + Math.min(HOURS, Number(opt("--hours", HOURS))) * 3600000;
 
 // Deterministic random numbers, so the demo is the same on every build.
 let seed = 20260105;

@@ -7,6 +7,8 @@ const all = async (db, sql, ...args) => (await db.prepare(sql).bind(...args).all
 const one = async (db, sql, ...args) => (await db.prepare(sql).bind(...args).first()) || {};
 
 const HOUR = 3600000;
+const EARLY_MS = 12 * HOUR;
+const EARLY_BUCKET = 10 * 60000;
 
 export async function computeStats(db, cfg, compiled, now) {
   await ensureSchema(db);
@@ -61,6 +63,14 @@ export async function computeStats(db, cfg, compiled, now) {
   const first = firsts.length ? firsts.reduce((a, b) => (b.ts < a.ts ? b : a)) : null;
   const labels = compiled.labels;
 
+  // A young trap has only an hour or two of data, so its timeline uses 10 minute
+  // buckets read from the stored events instead of the hourly totals.
+  let early = null;
+  if (now - launch < EARLY_MS) {
+    const rows = await all(db, "SELECT (ts - ?1) / ?2 AS b, category, COUNT(*) AS n FROM events WHERE ts >= ?1 GROUP BY b, category", launch, EARLY_BUCKET);
+    early = { size: EARLY_BUCKET, rows: rows.map((r) => ({ b: Math.floor(r.b), category: r.category, n: r.n })) };
+  }
+
   return {
     generatedAt: now,
     launch,
@@ -75,6 +85,7 @@ export async function computeStats(db, cfg, compiled, now) {
     firstByCategory: firsts.map((f) => ({ category: f.category, delayMs: f.ts - launch, botName: f.bot_name, path: f.path, country: f.country, asOrg: f.as_org })),
     delays: { count, medianMs: median, avgMs: count ? Math.round(botsAgg.sum_delay / count) : null },
     hourlyFrom: fromHour * HOUR,
+    early,
     categories: allCats.map((c) => ({ category: c.category, label: compiled.categories[c.category]?.label || c.category, good: !!compiled.categories[c.category]?.good, n: c.n })),
     hourly: [...byHour.entries()].map(([hour, cats]) => ({ t: hour * HOUR, c: cats })),
     topPaths: paths.map((p) => ({ path: p.path, n: p.n, tag: p.tag, label: p.tag ? labels[p.tag] || p.tag : null })),

@@ -2,6 +2,7 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { SECURITY_HEADERS } from "../src/app.js";
 
 const root = path.resolve(process.argv[2] || "demo/out");
 const port = Number(process.argv[3] || 4173);
@@ -15,7 +16,8 @@ http
     if (!file.startsWith(root)) return res.writeHead(403).end();
     try {
       const body = await readFile(file);
-      res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" }).end(body);
+      // Same security headers as the Worker, so a CSP problem shows up in the browser test.
+      res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream", ...SECURITY_HEADERS }).end(body);
     } catch {
       res.writeHead(404).end("not found");
     }

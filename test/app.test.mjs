@@ -184,3 +184,15 @@ test("delay buckets get coarser with time", async () => {
   assert.equal(delayBucket(75 * MIN), 70);
   assert.equal(delayBucket(26 * 60 * MIN + 30 * MIN), 26 * 60);
 });
+
+test("a young trap gets a 10 minute timeline, an older one does not", async () => {
+  env.STATS_CACHE_SECONDS = "0";
+  await hit("/a", { at: LAUNCH + 3 * MIN });
+  await hit("/.env", { at: LAUNCH + 14 * MIN, ip: "198.51.100.77" });
+  const young = await stats(LAUNCH + 30 * MIN);
+  assert.equal(young.early.size, 10 * MIN);
+  const byBucket = Object.fromEntries(young.early.rows.map((r) => [r.b, r.n]));
+  assert.deepEqual(byBucket, { 0: 1, 1: 1 });
+  const old = await stats(LAUNCH + 13 * 60 * MIN);
+  assert.equal(old.early, null);
+});

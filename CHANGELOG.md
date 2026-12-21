@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Dashboard: colors and bar widths now render under the strict Content Security Policy (they were set as style attributes, which the CSP blocks).
+- Dashboard: a trap younger than 12 hours shows stored requests per 10 minutes instead of a single hourly bar.
 - The trap's own hostname is replaced with `[host]` and `[domain]` in stored paths, queries and forms.
 - Browser versions such as `Chrome/131.0.0.0` are no longer redacted as IP addresses.
 - More probe patterns from live traffic: `*.env` canaries, Terraform state, private keys, secrets files, `config.xml`, `config.php`.
