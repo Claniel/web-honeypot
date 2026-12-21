@@ -511,8 +511,16 @@ await pollStats();
 await pollLive();
 setInterval(tickSince, 1000);
 if (!SUFFIX) {
-  setInterval(pollStats, 30000);
-  setInterval(pollLive, 5000);
+  // Poll only while the tab is visible, to keep the request count low.
+  const visible = () => document.visibilityState === "visible";
+  setInterval(() => visible() && pollStats(), 60000);
+  setInterval(() => visible() && pollLive(), 10000);
+  document.addEventListener("visibilitychange", () => {
+    if (visible()) {
+      pollStats();
+      pollLive();
+    }
+  });
 }
 let resizeTimer = 0;
 new ResizeObserver(() => {

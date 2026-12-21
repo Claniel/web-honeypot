@@ -16,7 +16,7 @@
 ## What it records
 
 - **How many bots came**, counted by a salted hash that changes every month.
-- **When the first one arrived** after launch, and the median and average wait before each new bot shows up.
+- **When the first one arrived** after launch, and the median and average wait before each new bot shows up (the median is rounded down to the minute in the first hour, to 10 minutes in the first day, then to the hour).
 - **Activity per hour**, as a timeline and a day by hour heatmap.
 - **Every request**: method, path, query, headers and user agent, after redaction.
 - **What they probe for**: `/.env`, `/wp-login.php`, `/.git/config`, phpMyAdmin, cloud credentials, backups, admin panels, VPN appliances, routers and more (28 probe tags).
@@ -76,9 +76,11 @@ Set these as `vars` in `wrangler.jsonc` (or in the dashboard under *Settings, Va
 | `MAX_EVENTS` | `200000` | Hard cap on stored raw events. |
 | `PER_BOT_PER_MINUTE` | `20` | Stored events per bot per minute. Extra requests are only counted. |
 | `PER_BOT_PER_DAY` | `500` | Stored events per bot per day. |
-| `DAILY_EVENT_BUDGET` | `20000` | Fully stored events per day, to stay inside free database quotas. |
+| `DAILY_EVENT_BUDGET` | `5000` | Fully stored events per day, to stay inside the D1 free tier. |
 | `PUBLIC_PREFIXES` | `false` | Show the /24 or /48 network prefix in the public live feed. |
 | `SITE_NAME` | `Northwind Studio` | Name shown on the fake pages. |
+| `STATS_CACHE_SECONDS` | `120` | How long the dashboard numbers are cached. |
+| `DASHBOARD_TITLE` | `Live bot trap` | Title of the dashboard. |
 | `IGNORE_TOKEN` | not set | Secret (`wrangler secret put IGNORE_TOKEN`). Requests with `X-Trap-Ignore: <token>` are not recorded, handy for your own checks. |
 
 ## Self-hosting with Docker
@@ -99,7 +101,7 @@ Without Docker: `npm start` (Node.js 22.13 or newer).
 
 Bots replay leaked credentials, and now and then a real person opens a trap, so the defaults are strict and covered by tests:
 
-- **No IP addresses are stored.** A salted SHA-256 hash counts unique bots. The salt is random, changes every calendar month and old salts are deleted, so ids cannot be linked across months. Next to it the trap keeps the /24 (IPv4) or /48 (IPv6) prefix, the country and the network (ASN and name). Prefixes are not shown publicly unless you turn on `PUBLIC_PREFIXES`.
+- **No IP addresses are stored.** A salted SHA-256 hash counts unique bots. The salt is random, changes every calendar month and old salts are deleted, so ids cannot be linked across months (a bot that comes back next month counts as a new bot). Next to it the trap keeps the /24 (IPv4) or /48 (IPv6) prefix, the country and the network (ASN and name). Prefixes are not shown publicly unless you turn on `PUBLIC_PREFIXES`.
 - **Passwords are never stored.** Only their length and whether they are a common default such as `admin` or `123456`.
 - **Usernames are shown only when they are a common default** (admin, root, test, user and similar). Anything else is stored as `[hidden, N chars]`.
 - **Redaction before saving.** Emails, phone numbers, card numbers (Luhn checked), API keys and tokens (AWS, GitHub, Stripe, Slack, Google, JWTs, private keys), long random secrets and IP addresses inside requests are replaced with markers. `Cookie` and `Authorization` headers keep only their length. Headers that carry the client address are dropped.
@@ -108,7 +110,7 @@ Bots replay leaked credentials, and now and then a real person opens a trap, so 
 
 ## Dashboard and API
 
-The dashboard is a static page that reads two JSON endpoints (CORS enabled, cached for 30 seconds):
+The dashboard is a static page that reads these JSON endpoints (CORS enabled):
 
 | Endpoint | Returns |
 | --- | --- |
@@ -120,7 +122,13 @@ On a single host these live under `DASHBOARD_PATH`, for example `/_dashboard/api
 
 ## Limits and costs
 
-Each stored request costs about ten small database writes. With the default limits a busy day stays under 20,000 stored events, inside the D1 free tier (100,000 rows written per day). Requests over the per bot limits are still counted in the totals but not stored in detail. Requests over 120 per minute from one bot are counted in memory and never touch the database.
+A fully stored request writes about 15 small rows (the event, its indexes and the running totals). The default `DAILY_EVENT_BUDGET` of 5,000 keeps a busy day under the D1 free tier of 100,000 rows written. Everything past a limit is still counted in the totals, but not stored in detail:
+
+- A bot over `PER_BOT_PER_MINUTE` or `PER_BOT_PER_DAY` is muted in memory until its window ends. Its requests are counted in memory and written as a handful of rows about once a minute.
+- Once the daily budget is used up, the same happens for everyone until midnight UTC.
+- The dashboard reads running totals and a shared cached copy of the stats, rebuilt at most every two minutes (`STATS_CACHE_SECONDS`). One rebuild reads a few thousand rows at most, so even a dashboard that is open all day stays under the free tier of 5 million rows read. Browsers poll only while the tab is visible.
+
+On the Workers paid plan you can raise the limits.
 
 ## FAQ
 
