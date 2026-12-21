@@ -196,3 +196,18 @@ test("a young trap gets a 10 minute timeline, an older one does not", async () =
   const old = await stats(LAUNCH + 13 * 60 * MIN);
   assert.equal(old.early, null);
 });
+
+test("the first arrival per kind is the earliest request, and mixed network names drop to the number", async () => {
+  env.STATS_CACHE_SECONDS = "0";
+  await hit("/later", { at: LAUNCH + 5 * MIN, ip: "198.51.100.31", asn: 64999, asOrg: "Customer A" });
+  await hit("/earlier", { at: LAUNCH + 4 * MIN, ip: "198.51.100.32", asn: 64999, asOrg: "Customer A" });
+  let s = await stats(LAUNCH + 10 * MIN);
+  assert.equal(s.firstByCategory.find((f) => f.category === "unknown").path, "/earlier");
+  assert.equal(s.asns.find((a) => a.asn === 64999).org, "Customer A");
+  await hit("/x", { at: LAUNCH + 6 * MIN, ip: "198.51.100.33", asn: 64999, asOrg: "Big Cloud" });
+  await hit("/y", { at: LAUNCH + 7 * MIN, ip: "198.51.100.34", asn: 64999, asOrg: null });
+  s = await stats(LAUNCH + 20 * MIN);
+  const net = s.asns.find((a) => a.asn === 64999);
+  assert.equal(net.org, "");
+  assert.equal(net.n, 4);
+});

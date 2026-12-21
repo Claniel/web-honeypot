@@ -152,9 +152,13 @@ export async function recordEvent(db, cfg, ev, launch) {
     db.prepare("INSERT INTO agg_ua (ua, n, category) VALUES (?1, 1, ?2) ON CONFLICT(ua) DO UPDATE SET n = n + 1").bind((ev.ua || "(empty)").slice(0, 300), ev.category),
     db.prepare("INSERT INTO agg_country (country, n) VALUES (?1, 1) ON CONFLICT(country) DO UPDATE SET n = n + 1").bind(ev.country || "??"),
     db.prepare("UPDATE daily SET stored = stored + 1 WHERE day = ?1").bind(day),
-    db.prepare("INSERT OR IGNORE INTO agg_first (category, ts, path, bot_name, country, asn, as_org) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)").bind(ev.category, ev.ts, ev.path.slice(0, 200), ev.botName, ev.country, ev.asn, ev.asOrg),
+    // Keeps the earliest request per kind, even when two arrive at once and finish out of order.
+    db.prepare("INSERT INTO agg_first (category, ts, path, bot_name, country, asn, as_org) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT(category) DO UPDATE SET ts = excluded.ts, path = excluded.path, bot_name = excluded.bot_name, country = excluded.country, asn = excluded.asn, as_org = excluded.as_org WHERE excluded.ts < agg_first.ts").bind(ev.category, ev.ts, ev.path.slice(0, 200), ev.botName, ev.country, ev.asn, ev.asOrg),
   ];
-  if (ev.asn) stmts.push(db.prepare("INSERT INTO agg_asn (asn, as_org, n) VALUES (?1, ?2, 1) ON CONFLICT(asn) DO UPDATE SET n = n + 1").bind(ev.asn, ev.asOrg));
+  // Cloudflare names networks per address block, so one ASN can carry several names
+  // (AS16509 is "Amazon" for most blocks and a customer's name for others). When the
+  // names disagree the label becomes "" and the dashboard shows only the number.
+  if (ev.asn) stmts.push(db.prepare("INSERT INTO agg_asn (asn, as_org, n) VALUES (?1, ?2, 1) ON CONFLICT(asn) DO UPDATE SET n = n + 1, as_org = CASE WHEN excluded.as_org IS NULL THEN as_org WHEN as_org IS NULL THEN excluded.as_org WHEN as_org = excluded.as_org THEN as_org ELSE '' END").bind(ev.asn, ev.asOrg));
   for (const tag of ev.tags.slice(0, 6)) stmts.push(db.prepare("INSERT INTO agg_tag (tag, n, first_ts) VALUES (?1, 1, ?2) ON CONFLICT(tag) DO UPDATE SET n = n + 1").bind(tag, ev.ts));
   if (ev.botName && ev.verification) stmts.push(db.prepare("INSERT INTO agg_botname (name, verification, n) VALUES (?1, ?2, 1) ON CONFLICT(name, verification) DO UPDATE SET n = n + 1").bind(ev.botName, ev.verification));
   stmts.push(...extra);

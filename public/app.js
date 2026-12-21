@@ -127,8 +127,10 @@ function renderStory() {
     el.append("No visitor has found it yet. This page refreshes by itself.");
     return;
   }
-  const what = catLabel(f.category).toLowerCase();
-  const article = /^[aeiou]/.test(what) ? "an" : "a";
+  // "Unknown or browser-like" becomes "an unknown or browser-like visitor"; acronyms keep their case.
+  const label = catLabel(f.category).replace(/\b([A-Z])(?=[a-z])/g, (c) => c.toLowerCase());
+  const what = /(bot|crawler|scanner|monitor|preview|reader|stuffer|attempt|library)$/.test(label) ? label : `${label} visitor`;
+  const article = /^[aeiou]/i.test(what) ? "an" : "a";
   el.append("The first visitor showed up after ", h("strong", {}, dur(f.delayMs)), `: ${article} ${what}${f.botName ? ` (${f.botName})` : ""} asking for `, h("code", {}, f.path || "/"), ". ");
   el.append("Since then ", h("strong", {}, fmt(stats.totals.bots)), " different bots have sent ", h("strong", {}, fmt(stats.totals.requests)), " requests.");
 }
@@ -415,7 +417,7 @@ function renderBars() {
   barList($("probes"), stats.probes.filter((p) => !p.good).slice(0, 15), { label: (r) => r.label, value: (r) => r.n, color: () => famColor("scan"), empty: "No probes yet." });
   barList($("uas"), stats.topUserAgents, { label: (r) => r.ua, value: (r) => r.n, title: (r) => r.ua });
   barList($("countries"), stats.countries, { label: (r) => `${flag(r.country)} ${countryName(r.country)}`.trim(), value: (r) => r.n });
-  barList($("asns"), stats.asns, { label: (r) => `${r.org || "Unknown"} (AS${r.asn})`, value: (r) => r.n });
+  barList($("asns"), stats.asns, { label: (r) => (r.org ? `${r.org} (AS${r.asn})` : `AS${r.asn}`), value: (r) => r.n });
   barList($("form-kinds"), stats.forms.byKind, {
     label: (r) => ({ login: "Login attempts", xmlrpc: "XML-RPC logins", contact: "Contact form", comment: "Comments", other: "Other posts" })[r.kind] || r.kind,
     value: (r) => r.n,

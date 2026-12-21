@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A live trap runs at https://honeypot.claniel.me/ and the README describes its first 30 minutes.
+- The first arrival per kind keeps the earliest request when two finish out of order.
+- A network whose name differs between address blocks is shown by its number only.
 - Dashboard: colors and bar widths now render under the strict Content Security Policy (they were set as style attributes, which the CSP blocks).
 - Dashboard: a trap younger than 12 hours shows stored requests per 10 minutes instead of a single hourly bar.
 - The trap's own hostname is replaced with `[host]` and `[domain]` in stored paths, queries and forms.
