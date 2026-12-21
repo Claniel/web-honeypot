@@ -86,6 +86,10 @@ jobs:
           sleep 1
           node e2e/check-dashboard.mjs http://127.0.0.1:4173/ e2e-light.png
           node e2e/check-dashboard.mjs http://127.0.0.1:4173/ e2e-dark.png --dark --reduced-motion
+          node demo/build-demo.mjs --out demo/young --hours 1
+          node e2e/serve.mjs demo/young 4174 &
+          sleep 1
+          node e2e/check-dashboard.mjs http://127.0.0.1:4174/ e2e-young.png
       - uses: actions/upload-artifact@v4
         with:
           name: dashboard-screenshots

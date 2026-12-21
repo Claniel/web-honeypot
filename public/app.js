@@ -34,7 +34,8 @@ function h(tag, attrs = {}, ...kids) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === null || v === undefined || v === false) continue;
     if (k === "class") el.className = v;
-    else if (k === "style") el.setAttribute("style", v);
+    // Through the CSSOM, because the page's CSP blocks style attributes.
+    else if (k === "style") el.style.cssText = v;
     else if (k.startsWith("data-")) el.setAttribute(k, v);
     else el.setAttribute(k, v);
   }
@@ -48,7 +49,11 @@ function h(tag, attrs = {}, ...kids) {
 const SVGNS = "http://www.w3.org/2000/svg";
 function s(tag, attrs = {}, ...kids) {
   const el = document.createElementNS(SVGNS, tag);
-  for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) el.setAttribute(k, v);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined) continue;
+    if (k === "style") el.style.cssText = v;
+    else el.setAttribute(k, v);
+  }
   for (const kid of kids.flat()) if (kid !== null && kid !== undefined) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
   return el;
 }
@@ -162,6 +167,15 @@ function renderTotals() {
 
 function buckets() {
   const HOUR = 3600000;
+  if (stats.early && nowMs() - stats.launch < 12 * HOUR) {
+    // Young trap: 10 minute buckets since the exact launch time.
+    const size = stats.early.size;
+    const n = Math.max(1, Math.ceil((nowMs() - stats.launch) / size));
+    const out = [];
+    for (let i = 0; i < n; i++) out.push({ t: stats.launch + i * size, size: size / HOUR, good: 0, script: 0, scan: 0, attack: 0 });
+    for (const r of stats.early.rows) if (out[r.b]) out[r.b][catFamily(r.category)] += r.n;
+    return out;
+  }
   const start = Math.max(Math.floor(stats.launch / HOUR) * HOUR, stats.hourlyFrom || 0);
   const end = Math.floor(nowMs() / HOUR) * HOUR;
   const hours = Math.max(1, Math.round((end - start) / HOUR) + 1);
@@ -180,11 +194,12 @@ function buckets() {
   return out;
 }
 
+// Top of the y axis: four whole-number grid steps that fit the peak.
 function niceMax(v) {
-  if (v <= 5) return 5;
-  const p = Math.pow(10, Math.floor(Math.log10(v)));
-  for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p;
-  return v;
+  const q = Math.max(1, v / 4);
+  const p = Math.pow(10, Math.floor(Math.log10(q)));
+  for (const m of p >= 10 ? [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10] : [1, 2, 3, 4, 5, 6, 8, 10]) if (m * p >= q) return 4 * m * p;
+  return 4 * Math.ceil(q);
 }
 
 function renderLegend() {
@@ -207,7 +222,9 @@ function renderTimeline() {
   const gap = bw > 6 ? 2 : bw > 3 ? 1 : 0;
   const y = (v) => m.t + ih - (v / max) * ih;
 
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": `Requests per ${data[0]?.size === 1 ? "hour" : data[0]?.size + " hours"} since launch, stacked by kind of visitor. Peak ${fmt(Math.max(...totals))}.` });
+  const early = data[0].size < 1;
+  const unit = early ? "10 minutes" : data[0].size === 1 ? "hour" : `${data[0].size} hours`;
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": `${early ? "Stored requests" : "Requests"} per ${unit} since launch, stacked by kind of visitor. Peak ${fmt(Math.max(...totals))}.` });
   const grid = s("g", { class: "grid" });
   for (let i = 0; i <= 4; i++) {
     const v = (max / 4) * i;
@@ -236,17 +253,18 @@ function renderTimeline() {
 
   // x axis: a few time labels
   // About one label per 110 px, so labels never collide on a phone.
-  const ticks = Math.max(2, Math.min(6, data.length, Math.floor(iw / 110)));
+  const ticks = Math.max(1, Math.min(6, data.length, Math.floor(iw / 110)));
+  const sinceLaunch = early || data[0].t <= launchHour;
+  const origin = early ? stats.launch : launchHour;
   for (let k = 0; k < ticks; k++) {
     const i = Math.round((k / Math.max(1, ticks - 1)) * (data.length - 1));
     const t = data[i].t;
-    const sinceLaunch = data[0].t <= launchHour;
-    const label = !sinceLaunch || data[0].size >= 24 ? new Date(t).toISOString().slice(5, 13).replace("T", " ") + "h" : `+${dur(t - launchHour).replace(" 0 min", "")}`;
+    const label = !sinceLaunch || data[0].size >= 24 ? new Date(t).toISOString().slice(5, 13).replace("T", " ") + "h" : `+${dur(t - origin).replace(/ 0 (min|s)$/, "")}`;
     svg.append(s("text", { x: m.l + i * bw + bw / 2, y: H - 6, "text-anchor": k === 0 ? "start" : k === ticks - 1 ? "end" : "middle" }, i === 0 && sinceLaunch ? "launch" : label));
   }
 
   // Milestone: first visitor of all, directly labelled.
-  $("timeline-cap").firstElementChild.textContent = data[0].t > launchHour ? "Requests per hour, last 14 days" : "Requests per hour since launch";
+  $("timeline-cap").firstElementChild.textContent = early ? "Stored requests per 10 minutes since launch" : data[0].t > launchHour ? "Requests per hour, last 14 days" : "Requests per hour since launch";
   if (stats.firstBot && stats.firstBot.ts >= data[0].t) {
     const HOUR = 3600000;
     const start = data[0].t;
