@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The trap's own hostname is replaced with `[host]` and `[domain]` in stored paths, queries and forms.
+- Browser versions such as `Chrome/131.0.0.0` are no longer redacted as IP addresses.
+- More probe patterns from live traffic: `*.env` canaries, Terraform state, private keys, secrets files, `config.xml`, `config.php`.
+
 ## 1.0.0
 
 First release.
