@@ -7,11 +7,21 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Claniel/web-honeypot)
 
-<!--LIVE-LINKS-->**[Demo dashboard with synthetic data](https://claniel.github.io/web-honeypot/demo/)** and **[website with docs](https://claniel.github.io/web-honeypot/)**
+**[Live dashboard](https://honeypot.claniel.me/)** of a real trap, online since 21 December 2026. Also: [demo with synthetic data](https://claniel.github.io/web-honeypot/demo/) and the [website with docs](https://claniel.github.io/web-honeypot/).
 
-![The web-honeypot dashboard: requests per hour since launch stacked by kind of visitor, totals, first arrivals, top paths and exploit attempts](docs/dashboard.png)
+![The live web-honeypot dashboard half an hour after launch: stored requests per 10 minutes stacked by kind of visitor, totals and the first bot after 2 minutes 14 seconds](docs/dashboard.png)
 
-<!--FIRST-24H-->
+## What bots did in the first 30 minutes
+
+The live trap went online on 21 December 2026 at 22:14:30 UTC, on a fresh hostname that is linked from nowhere. Its numbers 30 minutes later (the [live dashboard](https://honeypot.claniel.me/) has the current ones):
+
+- **The first bot arrived after 2 min 14 s**, right after the hostname's TLS certificate was issued and published in Certificate Transparency logs. Nobody had the address before that.
+- **Less than a second later** a Go scanner on a Dutch hosting network fired more than 20 requests in a quarter of a second: `/.svn/wc.db`, `/docker-compose.yml`, `/terraform.tfstate`, `/secrets.json`, `/database.sql`, `/server.key`, `/backup.zip`, `/.env`, `/dump.sql` and more. The per bot limit kept the rest out of the database.
+- **98 requests from 45 different bots** in 30 minutes. The median wait before a new bot showed up was 5 minutes.
+- **Most asked for:** `/` (50), `/favicon.ico` (10) and `/wp-login.php` (8), then backups and secrets such as `/.env`, `/backup.tar.gz`, `/config.php` and `/.vscode/sftp.json`. The scanner also asked for "canary" files with random names (`/zzcanary-<random>.env`) to see whether the server answers every path with a page.
+- **Who:** 61 requests from unnamed browser-like clients (mostly headless Chrome on Linux), 25 from vulnerability scanners, 9 from scripts and HTTP libraries, 2 from internet scanners and 1 from an AI crawler (ClaudeBot, after 5 minutes, asking for `/robots.txt`).
+- **From where:** only hosting and cloud networks, mostly in the United States (40) and the Netherlands (23).
+- No exploit payloads and no form submissions yet. Those usually come later; the live dashboard shows them as they arrive.
 
 ## What it records
 
